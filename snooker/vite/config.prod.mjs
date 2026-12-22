@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-const phasermsg = () => {
+function phasermsg() {
   return {
     name: "phasermsg",
     buildStart() {
@@ -16,7 +16,7 @@ const phasermsg = () => {
       process.stdout.write(`✨ Done ✨\n`);
     },
   };
-};
+}
 
 export default defineConfig({
   base: "./",

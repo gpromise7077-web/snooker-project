@@ -21,20 +21,20 @@
 // collider sizes, and velocities are stored in these units; rendering,
 // input, and pockets stay in pixels. Convert at the boundary with
 // toPhysics/toPixels (ball.ts, board.ts, stick.ts do this).
-export const WORLD_SCALE = 0.25;
+export const WORLD_SCALE = 0.125;
 
 // Gentle tap: rolls ~250px, settles in ~5s free (faster with cushions/balls).
-export const MIN_SHOT_SPEED = 150;
+export const MIN_SHOT_SPEED = 400;
 // Powerful snooker break: ~23px per 1/60s step (below the 30px ball
 // diameter, so no tunnelling) and ~2300px of free roll plus cushion
 // bounces. 1400 px/s = 350 units/s, safely below the 400 units/s cap.
-export const MAX_SHOT_SPEED = 1600;
+export const MAX_SHOT_SPEED = 2800;
 
 // Must stay below the engine's 400 units/s velocity-norm cap (see above).
 export const ENGINE_VELOCITY_CAP = 400;
 // Rapier linear damping for balls. Settles a full-power free roll in ~6s;
 // collisions shorten this in practice. (0.5 left balls creeping ~9s.)
-export const BALL_LINEAR_DAMPING = 1.3;
+export const BALL_LINEAR_DAMPING = 0.9;
 // A ball slower than this (px/s) is snapped to a full stop: 8px/s is
 // ~0.13px per frame, i.e. imperceptible, so this never freezes visible
 // motion but guarantees balls (and the turn handoff) settle crisply.

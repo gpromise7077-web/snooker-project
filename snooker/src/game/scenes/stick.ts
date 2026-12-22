@@ -1,25 +1,22 @@
-import RAPIER, { RigidBodyDesc, World } from "@dimforge/rapier2d-compat";
 import { Scene } from "phaser";
 
 export class Stick {
   scene: Scene;
-  world: World;
   container: Phaser.GameObjects.Container;
-  stick_rb: RAPIER.RigidBody;
   x: number;
   y: number;
 
-  constructor(scene: Scene, world: World, x: number, y: number) {
+  constructor(scene: Scene, x: number, y: number) {
     this.scene = scene;
-    this.world = world;
 
     this.x = x;
     this.y = y;
 
-    this.container = this.scene.add.container(x, y).setDepth(1000);
+    this.container = this.scene.add
+      .container(x, y)
+      .setDepth(100000000000000000);
 
     this.renderCueStick();
-    this.stickBody();
   }
 
   renderCueStick() {
@@ -93,21 +90,8 @@ export class Stick {
     this.container.add(graphics);
   }
 
-  stickBody() {
-    // Kinematic rigid body without any colliders attached
-    // This stops the stick from physically bumping into balls when aim tracking
-    const stickBody = RigidBodyDesc.kinematicPositionBased().setTranslation(
-      this.x,
-      this.y,
-    );
-    this.stick_rb = this.world.createRigidBody(stickBody);
-  }
-
   Aimat(tipX: number, tipY: number, angle: number) {
     this.container.setPosition(tipX, tipY);
     this.container.setRotation(angle + Math.PI);
-
-    this.stick_rb.setNextKinematicTranslation({ x: tipX, y: tipY });
-    this.stick_rb.setNextKinematicRotation(angle + Math.PI);
   }
 }
