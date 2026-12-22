@@ -1,76 +1,102 @@
-import RAPIER, { ColliderDesc, RigidBodyDesc } from "@dimforge/rapier2d-compat";
-import { GameObjects, Scene } from "phaser";
-import { toPhysics } from "../shot";
+import { Scene } from "phaser";
+import { HOLES, HEAD_LINE, HOLE_RADIUS, getCushions } from "../table";
 
 export class Board {
-    [x: string]: any;
-    world: RAPIER.World;
-    scene: Scene;
-    holes: { x: number; y: number }[] = [];
-    Line = 0;
+  scene: Scene;
+  holes = HOLES;
+  Line = HEAD_LINE;
 
-    constructor(scene: Scene, world: RAPIER.World, w: number, h: number) {
-        this.scene = scene;
-        this.world = world;
+  constructor(scene: Scene, w: number, h: number) {
+    this.scene = scene;
 
-        this.drawTable(w, h);
-        this.createHoles(w, h);
-        this.createWalls(w, h);
-        this.DrawLines(w, h);
+    this.drawTable(w, h);
+    this.createHoles();
+    this.createWalls(w, h); // visual wood only
+    this.DrawLines(w, h);
+    this.drawCushions(w, h);
+  }
+
+  drawTable(w: number, h: number) {
+    this.scene.add.rectangle(w / 2, h / 2, w, h, 0x0a5c2e);
+  }
+
+  DrawLines(_w: number, h: number) {
+    this.scene.add
+      .rectangle(this.Line, h / 2, 2, h, 0xffffff, 0.35)
+      .setDepth(1);
+  }
+
+  createWalls(w: number, h: number) {
+    const thickness = 20;
+    this.drawWood(w / 2, -thickness / 2, w, thickness);
+    this.drawWood(w / 2, h + thickness / 2, w, thickness);
+    this.drawWood(-thickness / 2, h / 2, thickness, h);
+    this.drawWood(w + thickness / 2, h / 2, thickness, h);
+  }
+
+  drawWood(x: number, y: number, w: number, h: number) {
+    this.scene.add.rectangle(x, y, w + 30, h + 30, 0x70190d).setDepth(3);
+  }
+
+  createHoles() {
+    const radius = HOLE_RADIUS;
+
+    this.holes.forEach((hole) => {
+      this.scene.add.circle(hole.x, hole.y, radius, 0x000000).setDepth(6);
+    });
+  }
+
+  // cushions drawn as trapezoids: the edge facing the table is shorter,
+  // so the ends slope toward the pocket like a real table
+  drawCushions(w: number, h: number) {
+    const g = this.scene.add.graphics().setDepth(5);
+    g.fillStyle(0x1a914b, 1);
+
+    for (const c of getCushions()) {
+      const l = c.x - c.w / 2;
+      const r = c.x + c.w / 2;
+      const t = c.y - c.h / 2;
+      const b = c.y + c.h / 2;
+
+      let pts: { x: number; y: number }[];
+
+      if (c.w > c.h) {
+        // top or bottom cushion
+        const k = c.h; // how far each end slopes in
+        pts =
+          c.y < h / 2
+            ? [
+                { x: l, y: t },
+                { x: r, y: t },
+                { x: r - k, y: b },
+                { x: l + k, y: b },
+              ]
+            : [
+                { x: l + k, y: t },
+                { x: r - k, y: t },
+                { x: r, y: b },
+                { x: l, y: b },
+              ];
+      } else {
+        // left or right cushion
+        const k = c.w;
+        pts =
+          c.x < w / 2
+            ? [
+                { x: l, y: t },
+                { x: r, y: t + k },
+                { x: r, y: b - k },
+                { x: l, y: b },
+              ]
+            : [
+                { x: l, y: t + k },
+                { x: r, y: t },
+                { x: r, y: b },
+                { x: l, y: b - k },
+              ];
+      }
+
+      g.fillPoints(pts as Phaser.Math.Vector2[], true);
     }
-    drawTable(w: number, h: number) {
-        this.scene.add.rectangle(w / 2, h / 2, w, h, 0x0a5c2e);
-    }
-
-    DrawLines(w: number, h: number) {
-        this.Line = w * 0.2;
-
-        this.scene.add.rectangle(this.Line, h / 2, 2, h, 0xffffff, 0.35);
-    }
-
-    createWalls(w: number, h: number) {
-        const thickness = 20;
-        this.createWall(w / 2, -thickness / 2, w, thickness); // top
-        this.createWall(w / 2, h + thickness / 2, w, thickness); // bottom
-        this.createWall(-thickness / 2, h / 2, thickness, h); // left
-        this.createWall(w + thickness / 2, h / 2, thickness, h);
-    }
-
-    createWall(x: number, y: number, w: number, h: number) {
-        this.scene.add
-            .rectangle(x, y, w + 30, h + 30, 0x70190d)
-            .setDepth(10000000);
-        // x/y/w/h are pixels; the physics body uses scaled world units so
-        // the cushion occupies the same on-screen region as its visual.
-        const wall_desc = RigidBodyDesc.fixed().setTranslation(
-            toPhysics(x),
-            toPhysics(y),
-        );
-        const wall_body = this.world.createRigidBody(wall_desc);
-
-        const colliderDesc = RAPIER.ColliderDesc.cuboid(
-            toPhysics(w) / 2,
-            toPhysics(h) / 2,
-        ).setRestitution(0.8);
-
-        this.world.createCollider(colliderDesc, wall_body);
-    }
-
-    createHoles(w: number, h: number) {
-        const radius = 20;
-        const daimeter = radius + radius / 6;
-        this.holes = [
-            { x: 0 + daimeter, y: 0 + daimeter },
-            { x: w / 2, y: 0 + daimeter },
-            { x: w - daimeter, y: 0 + daimeter },
-
-            { x: w - daimeter, y: h - daimeter },
-            { x: w / 2, y: h - daimeter },
-            { x: 0 + daimeter, y: h - daimeter },
-        ];
-        this.holes.forEach((hole) => {
-            this.scene.add.circle(hole.x, hole.y, radius, 0x000000);
-        });
-    }
+  }
 }
-
